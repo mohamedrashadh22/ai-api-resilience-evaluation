@@ -9,8 +9,8 @@
   "scripts": {
     "start": "node api/src/server.js",
     "dev": "nodemon api/src/server.js",
-    "start:mock": "node mock-model-service/server.js",
-    "dev:mock": "nodemon mock-model-service/server.js",
+    "start:mock": "node mock-model-service/src/server.js",
+    "dev:mock": "nodemon mock-model-service/src/server.js",
     "test": "node --test api/tests/*.test.js"
   },
   "repository": {
