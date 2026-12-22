@@ -231,3 +231,10 @@ Thumbs.db
 
 # Node JS stuff
 node_modules/
+
+# Build outputs
+dist/
+coverage/
+
+# Temporary archives
+*.zip

@@ -1,7 +1,7 @@
 const config = require("../config/env");
 const { createTimeoutSignal } = require("../resilience/timeout");
 
-async function generateResponse({ prompt, mode, delayMs }) {
+async function generateResponse({ prompt, mode, delayMs, requestId, attemptNumber }) {
     const signal = createTimeoutSignal();
 
     const response = await fetch(
@@ -14,7 +14,9 @@ async function generateResponse({ prompt, mode, delayMs }) {
             body: JSON.stringify({
                 prompt,
                 mode,
-                delayMs
+                delayMs,
+                requestId,
+                attemptNumber
             }),
             ...(signal ? { signal } : {})
         }

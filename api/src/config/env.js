@@ -25,7 +25,7 @@ const config = {
 
     MODEL_SERVICE_TIMEOUT_MS: Number(process.env.MODEL_SERVICE_TIMEOUT_MS) || 2000,
 
-    MAX_MODEL_RETRIES: Number(process.env.MAX_MODEL_RETIRES) || 2,
+    MAX_MODEL_RETRIES: Number(process.env.MAX_MODEL_RETRIES) || 2,
 
     RETRY_DELAY_MS: Number(process.env.RETRY_DELAY_MS) || 250,
 

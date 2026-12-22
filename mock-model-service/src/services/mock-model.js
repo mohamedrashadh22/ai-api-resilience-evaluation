@@ -1,4 +1,4 @@
-const ALLOWED_MODES = ["normal", "delay", "error"];
+const ALLOWED_MODES = ["normal", "delay", "error", "transient"];
 
 function validateGenerationInput({ prompt, mode, delayMs }) {
     if (typeof prompt !== "string" || !prompt.trim()) {
@@ -8,8 +8,6 @@ function validateGenerationInput({ prompt, mode, delayMs }) {
             error: "A valid prompt is required"
         };
     }
-
-    
 
     if (!ALLOWED_MODES.includes(mode)) {
         return {
@@ -31,7 +29,7 @@ function validateGenerationInput({ prompt, mode, delayMs }) {
     return { valid: true }
 }
 
-async function generateMockResponse({ prompt, mode, delayMs }) {
+async function generateMockResponse({ prompt, mode, delayMs, requestId, attemptNumber = 1 }) {
     if (mode === "error") {
         return {
             status: 503,
@@ -40,6 +38,21 @@ async function generateMockResponse({ prompt, mode, delayMs }) {
                 error: "Simulated mode service unavailable."
             }
         }
+    }
+
+    if (mode === "transient") {
+        
+        if (attemptNumber <= 2) {
+            return {
+                status: 503,
+                data: {
+                    success: false,
+                    error: "Simulated temporary model service failure.",
+                    simulatedAttempt: attemptNumber
+                }
+            }
+        }
+
     }
 
     if (mode === "delay") {

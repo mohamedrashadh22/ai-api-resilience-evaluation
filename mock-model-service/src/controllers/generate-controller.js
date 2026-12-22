@@ -1,7 +1,7 @@
 const mockModel = require("../services/mock-model");
 
 async function generateResponse(req, res) {
-    const { prompt, mode = "normal", delayMs = 0 } = req.body;
+    const { prompt, mode = "normal", delayMs = 0, requestId, attemptNumber = 1  } = req.body;
 
     const validation = mockModel.validateGenerationInput({ prompt, mode, delayMs });
 
@@ -15,7 +15,7 @@ async function generateResponse(req, res) {
         });
     }
 
-    const result = await mockModel.generateMockResponse({ prompt, mode, delayMs });
+    const result = await mockModel.generateMockResponse({ prompt, mode, delayMs, requestId, attemptNumber });
 
     return res.status(result.status).json(result.data);
 }

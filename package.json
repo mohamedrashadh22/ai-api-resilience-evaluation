@@ -11,7 +11,9 @@
     "dev": "nodemon api/src/server.js",
     "start:mock": "node mock-model-service/src/server.js",
     "dev:mock": "nodemon mock-model-service/src/server.js",
-    "test": "node --test api/tests/*.test.js"
+    "test": "node --test api/tests/*.test.js",
+    "test:db": "node api/src/config/test-database.js",
+    "db:init": "node api/src/config/initialize-database.js"
   },
   "repository": {
     "type": "git",
@@ -27,7 +29,8 @@
   "homepage": "https://github.com/mohamedrashadh22/ai-api-resilience-evaluation#readme",
   "dependencies": {
     "dotenv": "^18.0.10",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.11",
