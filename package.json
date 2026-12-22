@@ -6,20 +6,34 @@
   "directories": {
     "doc": "docs"
   },
+  "workspaces": [
+    "api",
+    "mock-model-service",
+    "client"
+  ],
   "scripts": {
-    "start": "node api/src/server.js",
-    "dev": "nodemon api/src/server.js",
-    "start:mock": "node mock-model-service/src/server.js",
-    "dev:mock": "nodemon mock-model-service/src/server.js",
-    "test": "node --test api/tests/*.test.js",
-    "test:db": "node api/src/config/test-database.js",
-    "db:init": "node api/src/config/initialize-database.js"
+    "start": "npm run start --workspace=api",
+    "dev": "npm run dev --workspace=api",
+    "start:mock": "npm run start --workspace=mock-model-service",
+    "dev:mock": "npm run dev --workspace=mock-model-service",
+    "start:client": "npm run start --workspace=client",
+    "dev:client": "npm run dev --workspace=client",
+    "build:client": "npm run build --workspace=client",
+    "test": "npm run test --workspace=api",
+    "test:db": "npm run test:db --workspace=api",
+    "db:init": "npm run db:init --workspace=api"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mohamedrashadh22/ai-api-resilience-evaluation.git"
   },
-  "keywords": [],
+  "keywords": [
+    "ai",
+    "api",
+    "resilience",
+    "circuit-breaker",
+    "distributed-systems"
+  ],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
@@ -27,15 +41,6 @@
     "url": "https://github.com/mohamedrashadh22/ai-api-resilience-evaluation/issues"
   },
   "homepage": "https://github.com/mohamedrashadh22/ai-api-resilience-evaluation#readme",
-  "dependencies": {
-    "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "pg": "^8.23.1"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.11",
-    "supertest": "^7.3.2"
-  },
   "allowScripts": {
     "@parcel/watcher@2.6.0": true
   }
