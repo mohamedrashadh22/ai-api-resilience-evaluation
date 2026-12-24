@@ -30,10 +30,6 @@ async function runExperiment({ prompt, mode = "normal", delayMs = 0, requestCoun
         throw new Error("Delay must be between 0 and 10000 milliseconds.");
     }
 
-    if (!experimentState.tryStartExperiment()) {
-        throw new Error("Another experiment is already running.");
-    }
-
     const configuration = { ...getRuntimeConfig() };
 
     // Validate recovery scenario
@@ -53,6 +49,10 @@ async function runExperiment({ prompt, mode = "normal", delayMs = 0, requestCoun
         if (!Number.isInteger(configuration.CIRCUIT_RESET_TIMEOUT_MS) || configuration.CIRCUIT_RESET_TIMEOUT_MS < 1) {
             throw new Error("A valid circuit reset timeout is required.");
         }
+    }
+
+    if (!experimentState.tryStartExperiment()) {
+        throw new Error("Another experiment is already running.");
     }
 
     try {
@@ -213,8 +213,12 @@ async function runExperiment({ prompt, mode = "normal", delayMs = 0, requestCoun
         return savedExperiment;
 
     } finally {
-        circuitBreaker.resetCircuitBreaker();
-        experimentState.finishExperiment(false);
+
+        try {
+            circuitBreaker.resetCircuitBreaker();
+        } finally {
+            experimentState.finishExperiment(false);
+        }
     }
 }
 

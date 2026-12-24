@@ -3,6 +3,8 @@ const app = express();
 
 app.use(express.json({ limit: '10kb' }));
 
+const errorHandler = require("./middleware/error-handler");
+
 const healthRoutes = require("./routes/health-routes");
 const generateRoutes = require("./routes/generate-routes");
 const circuitBreakerRoutes = require("./routes/circuit-breaker-routes");
@@ -18,5 +20,7 @@ app.use("/api/config", configRoutes);
 app.use("/api/experiments", experimentRoutes);
 
 app.locals.resetCircuitBreaker = circuitBreaker.resetCircuitBreaker;
+
+app.use(errorHandler);
 
 module.exports = app;

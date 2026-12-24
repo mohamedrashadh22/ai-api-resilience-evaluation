@@ -9,6 +9,7 @@ const experimentService = require("../src/services/experiment-service");
 const generationService = require("../src/services/generation-service");
 const experimentRepository = require("../src/repositories/experiment-repository");
 const circuitBreaker = require("../src/resilience/circuit-breaker");
+const runtimeConfig = require("../src/config/runtime-config");
 
 test("POST /api/experiments/run should reject an empty prompt", async () => {
 
@@ -499,5 +500,121 @@ test("POST /api/experiments/run should release the lock when initialization fail
 
     assert.equal(successfulResponse.statusCode, 200);
     assert.equal(successfulResponse.body.success, true);
+
+});
+
+
+test("Invalid recovery configuration should not leave the experiment lock active", async (t) => {
+
+    const originalConfig = runtimeConfig.getRuntimeConfig();
+
+    runtimeConfig.updateRuntimeConfig({
+        ENABLE_RETRIES: true
+    });
+
+    t.mock.method(
+        generationService,
+        "executeGeneration",
+        async () => ({
+            statusCode: 200,
+            body: { success: true },
+            durationMs: 10,
+            attempts: 1
+        })
+    );
+
+    t.mock.method(
+        experimentRepository,
+        "saveExperiment",
+        async (experiment) => experiment
+    );
+
+    try {
+
+        await assert.rejects(
+            experimentService.runExperiment({
+                prompt: "Invalid recovery configuration",
+                mode: "recovery",
+                requestCount: 1,
+                delayMs: 0
+            }),
+            /Disable automatic retries/
+        );
+
+        // A normal experiment should still be able to acquire the lock.
+        const result = await experimentService.runExperiment({
+            prompt: "Experiment after invalid recovery configuration",
+            mode: "normal",
+            requestCount: 1,
+            delayMs: 0
+        });
+
+        assert.equal(result.status, "completed");
+
+    } finally {
+
+        runtimeConfig.updateRuntimeConfig({
+            ENABLE_RETRIES: originalConfig.ENABLE_RETRIES
+        });
+
+    }
+
+});
+
+
+test("Experiment lock should be released even when circuit-breaker cleanup fails", async (t) => {
+
+    let resetAttempts = 0;
+
+    t.mock.method(
+        circuitBreaker,
+        "resetCircuitBreaker",
+        () => {
+            resetAttempts++;
+
+            // The first call initializes the experiment.
+            // The second call performs cleanup and intentionally fails.
+            if (resetAttempts === 2) {
+                throw new Error("Simulated circuit-breaker cleanup failure.");
+            }
+        }
+    );
+
+    t.mock.method(
+        generationService,
+        "executeGeneration",
+        async () => ({
+            statusCode: 200,
+            body: { success: true },
+            durationMs: 10,
+            attempts: 1
+        })
+    );
+
+    t.mock.method(
+        experimentRepository,
+        "saveExperiment",
+        async (experiment) => experiment
+    );
+
+    await assert.rejects(
+        experimentService.runExperiment({
+            prompt: "Experiment with cleanup failure",
+            mode: "normal",
+            requestCount: 1,
+            delayMs: 0
+        }),
+        /Simulated circuit-breaker cleanup failure/
+    );
+
+    // The lock must have been released despite cleanup failing.
+    const result = await experimentService.runExperiment({
+        prompt: "Experiment after cleanup failure",
+        mode: "normal",
+        requestCount: 1,
+        delayMs: 0
+    });
+
+    assert.equal(result.status, "completed");
 
 });
