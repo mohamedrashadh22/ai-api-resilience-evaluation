@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
+import { getCircuitBreakerStatus } from '../services/api';
 
 import Sidebar from '../components/Sidebar';
 import Topbar from '../components/Topbar';
@@ -28,15 +29,13 @@ function DashboardLayout() {
 
   async function refreshCircuitBreaker() {
     try {
-      const response = await fetch('/api/circuit-breaker');
+      const result = await getCircuitBreakerStatus();
 
-      if (!response.ok) {
+      if (!result.ok) {
         throw new Error('Unable to retrieve circuit breaker status.');
       }
 
-      const data = await response.json();
-
-      setCircuitBreaker(data);
+      setCircuitBreaker(result.body);
       setConnectionStatus('connected');
       setLastUpdated(new Date());
     } catch (error) {
@@ -68,16 +67,14 @@ function DashboardLayout() {
 
     async function loadCircuitBreaker() {
       try {
-        const response = await fetch('/api/circuit-breaker');
+        const result = await getCircuitBreakerStatus();
 
-        if (!response.ok) {
+        if (!result.ok) {
           throw new Error('Unable to retrieve circuit breaker status.');
         }
 
-        const data = await response.json();
-
         if (isMounted) {
-          setCircuitBreaker(data);
+          setCircuitBreaker(result.body);
           setConnectionStatus('connected');
           setLastUpdated(new Date());
         }

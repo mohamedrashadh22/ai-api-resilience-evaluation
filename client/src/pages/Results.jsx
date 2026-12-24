@@ -1,5 +1,5 @@
-
 import { useEffect, useState } from "react";
+import { getExperiments } from "../services/api";
 
 import {
     ResponsiveContainer,
@@ -74,15 +74,13 @@ function Results() {
     useEffect(() => {
         async function fetchExperiments() {
             try {
-                const response = await fetch("/api/experiments");
+                const result = await getExperiments();
 
-                if (!response.ok) {
+                if (!result.ok || !result.body?.success) {
                     throw new Error("Failed to retrieve experiment results.");
                 }
 
-                const data = await response.json();
-
-                setExperiments(data.experiments || []);
+                setExperiments(result.body.experiments || []);
             } catch (error) {
                 console.error("Results loading failed:", error);
                 setError("Unable to load experiment results.");
@@ -268,8 +266,6 @@ function Results() {
     }));
 
     const selectedRequests = selectedExperiment?.requests || [];
-
-    console.log(selectedRequests);
 
     const successfulRequests = selectedRequests.filter(
         (request) => request.success
@@ -683,6 +679,11 @@ function Results() {
                             <p>
                                 <strong>Total Requests:</strong>{" "}
                                 {selectedExperiment.metrics.totalRequests}
+                            </p>
+
+                            <p>
+                                <strong>Total Experiment Duration:</strong>{" "}
+                                {selectedExperiment.metrics.totalDurationMs ?? "N/A"} ms
                             </p>
                         </div>
 

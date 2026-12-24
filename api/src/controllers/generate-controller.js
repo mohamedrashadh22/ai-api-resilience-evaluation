@@ -1,6 +1,14 @@
 const generationService = require("../services/generation-service");
+const experimentState = require("../services/experiment-state");
 
 async function generateResponse(req, res) {
+
+    if (experimentState.isExperimentRunning()) {
+        return res.status(409).json({
+            success: false,
+            error: "Normal generation request are temporarily unavailable while an experiment is running."
+        });
+    }
 
     const { prompt, mode = "normal", delayMs = 0, requestId, attemptNumber = 1 } = req.body;
 

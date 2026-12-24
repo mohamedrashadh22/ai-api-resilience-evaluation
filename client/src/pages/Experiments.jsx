@@ -1,5 +1,5 @@
-
 import { useEffect, useState } from 'react';
+import { getConfig, updateConfig, getExperiments, runExperiment as executeExperiment } from '../services/api';
 
 function Experiments() {
   // Configuration state
@@ -24,19 +24,17 @@ function Experiments() {
   const [experiments, setExperiments] = useState([]);
   const [historyError, setHistoryError] = useState('');
 
-  console.log(latestExperiment);
-
   // Load backend configuration
   async function loadConfig() {
     setIsLoading(true);
     setConfigError('');
 
     try {
-      const response = await fetch('/api/config');
-      const data = await response.json();
+      const result = await getConfig();
+      const data = result.body;
 
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Unable to load configuration.');
+      if (!result.ok || !data?.success) {
+        throw new Error(data?.error || 'Unable to load configuration.');
       }
 
       setConfig(data.config);
@@ -50,11 +48,11 @@ function Experiments() {
   // Load previous experiments
   async function loadExperiments() {
     try {
-      const response = await fetch('/api/experiments');
-      const data = await response.json();
+      const result = await getExperiments();
+      const data = result.body;
 
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Unable to load experiment history.');
+      if (!result.ok || !data?.success) {
+        throw new Error(data?.error || 'Unable to load experiment history.');
       }
 
       setExperiments(data.experiments);
@@ -88,18 +86,11 @@ function Experiments() {
     setConfigMessage('');
 
     try {
-      const response = await fetch('/api/config', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(config),
-      });
+      const result = await updateConfig(config);
+      const data = result.body;
 
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Unable to save configuration.');
+      if (!result.ok || !data?.success) {
+        throw new Error(data?.error || 'Unable to save configuration.');
       }
 
       setConfig(data.config);
@@ -123,23 +114,20 @@ function Experiments() {
     setLatestExperiment(null);
 
     try {
-      const response = await fetch('/api/experiments/run', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          prompt,
-          mode,
-          delayMs: Number(delayMs),
-          requestCount: Number(requestCount),
-        }),
+      const result = await executeExperiment({
+        prompt,
+        mode,
+        delayMs: Number(delayMs),
+        requestCount: Number(requestCount),
       });
 
-      const data = await response.json();
+      const data = result.body;
 
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Experiment execution failed.');
+      if (!result.ok || !data?.success) {
+        throw new Error(
+          data?.error ||
+          `Experiment execution failed. (HTTP ${result.status})`
+        );
       }
 
       setLatestExperiment(data.experiment);

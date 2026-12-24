@@ -14,13 +14,30 @@ async function runExperiment(req, res) {
         
     } catch (error) {
 
-        const statusCode = error.message === "Another experiment is already running." ? 409 : 400;
+        const validationErrors = [
+            "A valid experiment prompt is required.",
+            "Invalid experiment simulation mode.",
+            "Request count must between 1 and 50.",
+            "Delay must be between 0 and 10000 milliseconds.",
+            "Enable the circuit breaker before running a recovery experiment.",
+            "Disable automatic retries before running a recovery experiment.",
+            "A valid circuit failure threshold is required.",
+            "A valid circuit reset timeout is required."
+        ];
+
+        let statusCode = 500;
+
+        if (error.message === "Another experiment is already running.") {
+            statusCode = 409;
+        } else if (validationErrors.includes(error.message)) {
+            statusCode = 400;
+        }
 
         console.error("Experiment execution failed: ", error.message);
 
         return res.status(statusCode).json({
             success: false,
-            error: statusCode === 409 ? error.message : "Unable to complete experiment."
+            error: statusCode === 500 ? "Unable to complete experiment." : error.message
         });
         
     }

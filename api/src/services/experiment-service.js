@@ -4,8 +4,7 @@ const generationService = require("./generation-service");
 const experimentRepository = require("../repositories/experiment-repository");
 const circuitBreaker = require("../resilience/circuit-breaker");
 const { getRuntimeConfig } = require("../config/runtime-config");
-
-let experimentRunning = false;
+const experimentState = require("./experiment-state");
 
 // Wait for the circuit reset timeout
 function wait(ms) {
@@ -31,7 +30,7 @@ async function runExperiment({ prompt, mode = "normal", delayMs = 0, requestCoun
         throw new Error("Delay must be between 0 and 10000 milliseconds.");
     }
 
-    if (experimentRunning) {
+    if (!experimentState.tryStartExperiment()) {
         throw new Error("Another experiment is already running.");
     }
 
@@ -40,35 +39,36 @@ async function runExperiment({ prompt, mode = "normal", delayMs = 0, requestCoun
     // Validate recovery scenario
     if (mode === "recovery") {
         if (!configuration.ENABLE_CIRCUIT_BREAKER) {
-            throw new Error(
-                "Enable the circuit breaker before running a recovery experiment."
-            );
+            throw new Error("Enable the circuit breaker before running a recovery experiment.");
         }
 
-        if (
-            !Number.isInteger(configuration.CIRCUIT_FAILURE_THRESHOLD) ||
-            configuration.CIRCUIT_FAILURE_THRESHOLD < 1
-        ) {
+        if (configuration.ENABLE_RETRIES) {
+            throw new Error("Disable automatic retries before running a recovery experiment.");
+        }
+
+        if (!Number.isInteger(configuration.CIRCUIT_FAILURE_THRESHOLD) || configuration.CIRCUIT_FAILURE_THRESHOLD < 1) {
             throw new Error("A valid circuit failure threshold is required.");
+        }
+
+        if (!Number.isInteger(configuration.CIRCUIT_RESET_TIMEOUT_MS) || configuration.CIRCUIT_RESET_TIMEOUT_MS < 1) {
+            throw new Error("A valid circuit reset timeout is required.");
         }
     }
 
-    experimentRunning = true;
-
-    const experimentId = randomUUID();
-    const startedAt = new Date();
-    const experimentStartTime = Date.now();
-
-    const requestResults = [];
-
-    let successfulRequests = 0;
-    let failedRequests = 0;
-    let totalAttempts = 0;
-
-    // Start each experiment with a clean circuit-breaker state
-    circuitBreaker.resetCircuitBreaker();
-
     try {
+
+        const experimentId = randomUUID();
+        const startedAt = new Date();
+        const experimentStartTime = Date.now();
+
+        const requestResults = [];
+
+        let successfulRequests = 0;
+        let failedRequests = 0;
+        let totalAttempts = 0;
+
+        // Start each experiment with a clean circuit-breaker state
+        circuitBreaker.resetCircuitBreaker();
 
         // Execute and record an individual request
         async function executeAndRecord(requestMode, requestNumber) {
@@ -165,11 +165,11 @@ async function runExperiment({ prompt, mode = "normal", delayMs = 0, requestCoun
             requestCount: effectiveRequestCount,
             startedAt: startedAt.toISOString(),
             completedAt: new Date().toISOString(),
-            totalDurationMs,
 
             configuration,
 
             metrics: {
+                totalDurationMs,
                 totalRequests: effectiveRequestCount,
                 successfulRequests,
                 failedRequests,
@@ -210,21 +210,11 @@ async function runExperiment({ prompt, mode = "normal", delayMs = 0, requestCoun
         // Store completed experiment in PostgreSQL
         const savedExperiment = await experimentRepository.saveExperiment(experimentResult);
 
-        console.log(
-            "DEBUG: Request states before database insertion:",
-            experimentResult.requests.map((request) => ({
-                requestNumber: request.requestNumber,
-                circuitState: request.circuitState,
-                circuitStateBefore: request.circuitStateBefore,
-                circuitStateAfter: request.circuitStateAfter
-            }))
-        );
-
         return savedExperiment;
 
     } finally {
         circuitBreaker.resetCircuitBreaker();
-        experimentRunning = false;
+        experimentState.finishExperiment(false);
     }
 }
 

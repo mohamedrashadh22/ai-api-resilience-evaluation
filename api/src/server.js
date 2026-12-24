@@ -1,7 +1,16 @@
-require("dotenv").config();
+const path = require("node:path");
+const dotenv = require("dotenv");
 
-require("dotenv").config({
-    path: ".env.local",
+const projectRoot = path.resolve(__dirname, "../../");
+
+console.log(projectRoot);
+
+dotenv.config({
+    path: path.join(projectRoot, ".env")
+});
+
+dotenv.config({
+    path: path.join(projectRoot, ".env.local"),
     override: true
 });
 

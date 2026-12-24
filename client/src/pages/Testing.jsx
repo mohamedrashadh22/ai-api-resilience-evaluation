@@ -1,6 +1,6 @@
-
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import { generateResponse } from '../services/api'; 
 
 function Testing() {
   const {
@@ -15,59 +15,42 @@ function Testing() {
   const [isSending, setIsSending] = useState(false);
 
   async function sendTestRequest() {
-    if (!prompt.trim()) {
-      return;
-    }
+      const startTime = performance.now();
 
-    setIsSending(true);
-    setTestResult(null);
-
-    const startTime = performance.now();
-
-    try {
-      const response = await fetch('/api/generate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          prompt,
-          mode,
-          delayMs: Number(delayMs),
-        }),
-      });
-
-      const responseText = await response.text();
-
-      let responseBody;
+      setIsSending(true);
 
       try {
-        responseBody = JSON.parse(responseText);
-      } catch {
-        responseBody = responseText;
+          const result = await generateResponse({
+              prompt,
+              mode,
+              delayMs: Number(delayMs)
+          });
+
+          const duration = Math.round(performance.now() - startTime);
+
+          setTestResult({
+              status: result.status,
+              success: result.ok,
+              duration,
+              body: result.body
+          });
+
+      } catch (error) {
+          const duration = Math.round(performance.now() - startTime);
+
+          setTestResult({
+              status: "Network Error",
+              success: false,
+              duration,
+              body: {
+                  error: error.message
+              }
+          });
+
+      } finally {
+          setIsSending(false);
+          await refreshCircuitBreaker();
       }
-
-      const duration = Math.round(performance.now() - startTime);
-
-      setTestResult({
-        status: response.status,
-        success: response.ok,
-        duration,
-        body: responseBody,
-      });
-    } catch (error) {
-      setTestResult({
-        status: 'Network Error',
-        success: false,
-        duration: Math.round(performance.now() - startTime),
-        body: {
-          error: error.message,
-        },
-      });
-    } finally {
-      setIsSending(false);
-      await refreshCircuitBreaker();
-    }
   }
 
   return (
