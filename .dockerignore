@@ -1,0 +1,30 @@
+# Git
+.git
+.gitignore
+
+# Environment files & secrets
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Node dependencies
+node_modules
+**/node_modules
+
+# Build outputs
+dist
+**/dist
+coverage
+**/coverage
+
+# Logs
+*.log
+npm-debug.log*
+
+# Temporary files
+*.zip
+.DS_Store
+Thumbs.db
+.vscode
+.idea
