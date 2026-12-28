@@ -238,3 +238,5 @@ coverage/
 
 # Temporary archives
 *.zip
+
+kind-windows-amd64.exe
