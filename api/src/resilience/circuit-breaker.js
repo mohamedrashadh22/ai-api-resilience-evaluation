@@ -1,9 +1,24 @@
+
 const config = require("../config/env");
 
 let circuitState = "CLOSED";
 let circuitFailureCount = 0;
 let circuitOpenedAt = null;
 let halfOpenProbeInProgress = false;
+let circuitStateHistory = [];
+
+function recordStateTransition(previousState, newState) {
+    if (previousState === newState) {
+        return;
+    }
+
+    circuitStateHistory.push({
+        from: previousState,
+        to: newState,
+        state: newState,
+        recordedAt: new Date().toISOString()
+    });
+}
 
 function refreshCircuitState() {
     if (!config.ENABLE_CIRCUIT_BREAKER) {
@@ -14,14 +29,17 @@ function refreshCircuitState() {
         const elapsed = Date.now() - circuitOpenedAt;
 
         if (elapsed >= config.CIRCUIT_RESET_TIMEOUT_MS) {
+            const previousState = circuitState;
             circuitState = "HALF_OPEN";
+
+            recordStateTransition(previousState, circuitState);
+
             console.log("Circuit breaker: HALF_OPEN");
         }
     }
 }
 
 function canSendRequest() {
-
     if (!config.ENABLE_CIRCUIT_BREAKER) {
         return true;
     }
@@ -42,37 +60,47 @@ function canSendRequest() {
     }
 
     return false;
-
 }
 
 function recordCircuitSuccess() {
-
     if (!config.ENABLE_CIRCUIT_BREAKER) {
         return;
     }
+
+    const previousState = circuitState;
 
     circuitState = "CLOSED";
     circuitFailureCount = 0;
     circuitOpenedAt = null;
     halfOpenProbeInProgress = false;
 
+    recordStateTransition(previousState, circuitState);
+
     console.log("Circuit breaker: CLOSED");
 }
 
 function recordCircuitFailure() {
-
     if (!config.ENABLE_CIRCUIT_BREAKER) {
         return;
     }
 
     halfOpenProbeInProgress = false;
 
-    // Keep the failure count within the configured threshold
-    circuitFailureCount = Math.min(circuitFailureCount + 1, config.CIRCUIT_FAILURE_THRESHOLD);
+    circuitFailureCount = Math.min(
+        circuitFailureCount + 1,
+        config.CIRCUIT_FAILURE_THRESHOLD
+    );
 
-    if (circuitState === "HALF_OPEN" || circuitFailureCount >= config.CIRCUIT_FAILURE_THRESHOLD) {
+    if (
+        circuitState === "HALF_OPEN" ||
+        circuitFailureCount >= config.CIRCUIT_FAILURE_THRESHOLD
+    ) {
+        const previousState = circuitState;
+
         circuitState = "OPEN";
         circuitOpenedAt = Date.now();
+
+        recordStateTransition(previousState, circuitState);
 
         console.log("Circuit breaker: OPEN");
     }
@@ -83,6 +111,7 @@ function resetCircuitBreaker() {
     circuitFailureCount = 0;
     circuitOpenedAt = null;
     halfOpenProbeInProgress = false;
+    circuitStateHistory = [];
 }
 
 function getCircuitBreakerStatus() {
@@ -109,4 +138,15 @@ function getCircuitBreakerStatus() {
     };
 }
 
-module.exports = { canSendRequest, recordCircuitSuccess, recordCircuitFailure, resetCircuitBreaker, getCircuitBreakerStatus }
+function getCircuitStateHistory() {
+    return circuitStateHistory.map((event) => ({ ...event }));
+}
+
+module.exports = {
+    canSendRequest,
+    recordCircuitSuccess,
+    recordCircuitFailure,
+    resetCircuitBreaker,
+    getCircuitBreakerStatus,
+    getCircuitStateHistory
+};

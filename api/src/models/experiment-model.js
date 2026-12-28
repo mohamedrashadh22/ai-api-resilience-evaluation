@@ -10,6 +10,7 @@ function mapExperimentRow(row, requests = []) {
         totalDurationMs: row.metrics.totalDurationMs,
         configuration: row.configuration,
         metrics: row.metrics,
+        circuitStateHistory: row.metrics.circuitStateHistory || [],
         requests
     }
 }

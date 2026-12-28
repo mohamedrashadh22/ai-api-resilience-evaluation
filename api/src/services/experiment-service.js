@@ -125,10 +125,18 @@ async function runExperiment({ prompt, mode = "normal", delayMs = 0, requestCoun
             // Phase 3: Wait for the reset timeout
             await wait(configuration.CIRCUIT_RESET_TIMEOUT_MS);
 
-            // Phase 4: Send a successful recovery probe
+            // Phase 4: Confirm the circuit transitions to HALF_OPEN
+            const recoveryState = circuitBreaker.getCircuitBreakerStatus().state;
+
+            if (recoveryState !== "HALF_OPEN") {
+                throw new Error(`Expected HALF_OPEN state, but received ${recoveryState}`);
+            }
+
+            // Phase 5: Send a successful recovery probe
             await executeAndRecord(
                 "normal",
                 failureThreshold + 2,
+                "HALF_OPEN"
             );
 
         } else {
@@ -139,6 +147,8 @@ async function runExperiment({ prompt, mode = "normal", delayMs = 0, requestCoun
             }
 
         }
+
+        const circuitStateHistory = circuitBreaker.getCircuitStateHistory();
 
         // Actual number of executed requests
         const effectiveRequestCount = requestResults.length;
@@ -201,10 +211,10 @@ async function runExperiment({ prompt, mode = "normal", delayMs = 0, requestCoun
                     (
                         totalAttempts / effectiveRequestCount
                     ).toFixed(2)
-                )
+                ),
             },
 
-            requests: requestResults
+            requests: requestResults,
         };
 
         // Store completed experiment in PostgreSQL

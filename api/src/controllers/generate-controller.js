@@ -10,7 +10,15 @@ async function generateResponse(req, res) {
         });
     }
 
-    const { prompt, mode = "normal", delayMs = 0, requestId, attemptNumber = 1 } = req.body;
+    // Validate the request body before accessing its properties.
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+        return res.status(400).json({
+            success: false,
+            error: "A valid JSON request body is required."
+        });
+    }
+
+    const { prompt, mode = "normal", delayMs = 0 } = req.body;
 
     if (typeof prompt !== "string" || !prompt.trim()) {
         return res.status(400).json({
@@ -36,9 +44,7 @@ async function generateResponse(req, res) {
     const result = await generationService.executeGeneration({
         prompt: prompt.trim(),
         mode,
-        delayMs,
-        requestId,
-        attemptNumber
+        delayMs
     });
 
     return res.status(result.statusCode).json(result.body);
