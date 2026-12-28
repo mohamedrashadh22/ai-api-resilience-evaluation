@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import { getExperiments } from "../services/api";
 
 import {
@@ -65,6 +66,7 @@ function findMatchedExperiments(experiments, settingKey) {
 
 
 function Results() {
+    const { addToast } = useOutletContext();
     const [experiments, setExperiments] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -84,6 +86,7 @@ function Results() {
             } catch (error) {
                 console.error("Results loading failed:", error);
                 setError("Unable to load experiment results.");
+                addToast("error", "Results unavailable", "Unable to load experiment results.");
             } finally {
                 setLoading(false);
             }
@@ -267,6 +270,8 @@ function Results() {
 
     const selectedRequests = selectedExperiment?.requests || [];
 
+    const circuitStateHistory = selectedExperiment?.circuitStateHistory || [];
+
     const successfulRequests = selectedRequests.filter(
         (request) => request.success
     ).length;
@@ -310,7 +315,7 @@ function Results() {
     ];
 
     return (
-        <div className="results-page">
+        <div className="results-page container">
             <h1>Results & Analysis</h1>
 
             <p>
@@ -624,6 +629,7 @@ function Results() {
                                         <td>
                                             <button
                                                 type="button"
+                                                className="button-1"
                                                 onClick={() => setSelectedExperiment(experiment)}
                                             >
                                                 View Requests
@@ -723,44 +729,84 @@ function Results() {
                                 </p>
 
                                 <div className="circuit-timeline">
-                                    {selectedRequests.map((request) => (
-                                        <div
-                                            key={request.id}
-                                            className="timeline-item"
-                                        >
-                                            <span className="timeline-request">
-                                                Request {request.requestNumber}
-                                            </span>
+                                    {selectedRequests.flatMap((request) => {
+                                        const timelineEntries = [];
 
-                                            <span
-                                                className={`timeline-dot ${
-                                                    (request.circuitState || "unknown")
-                                                        .toLowerCase()
-                                                }`}
-                                            />
+                                        // Insert the HALF_OPEN event immediately before
+                                        // the final recovery probe.
+                                        if (
+                                            request.requestNumber === selectedRequests.length
+                                        ) {
+                                            circuitStateHistory
+                                                .filter((event) => event.to === "HALF_OPEN")
+                                                .forEach((event, index) => {
+                                                    timelineEntries.push(
+                                                        <div
+                                                            key={`recovery-event-${index}`}
+                                                            className="timeline-item"
+                                                        >
+                                                            <span className="timeline-request">
+                                                                Recovery Event
+                                                            </span>
 
-                                            <span
-                                                className={`circuit-badge ${
-                                                    (request.circuitState || "N/A")
-                                                        .toLowerCase()
-                                                }`}
+                                                            <span className="timeline-dot half_open" />
+
+                                                            <span className="circuit-badge half_open">
+                                                                {event.to}
+                                                            </span>
+
+                                                            <span className="timeline-status">
+                                                                Recovery probe ready
+                                                            </span>
+                                                        </div>
+                                                    );
+                                                });
+                                        }
+
+                                        // Add the individual request.
+                                        timelineEntries.push(
+                                            <div
+                                                key={`request-${request.requestNumber}`}
+                                                className="timeline-item"
                                             >
-                                                {request.circuitState || "N/A"}
-                                            </span>
+                                                <span className="timeline-request">
+                                                    Request {request.requestNumber}
+                                                </span>
 
-                                            <span className="transition-arrow">+</span>
+                                                <span
+                                                    className={`timeline-dot ${
+                                                        (request.circuitStateAfter || "unknown").toLowerCase()
+                                                    }`}
+                                                />
 
-                                            <span
-                                                className={`circuit-badge ${(request.circuitStateAfter || "unknown").toLowerCase()}`}
-                                            >
-                                                {request.circuitStateAfter || "unknown"}
-                                            </span>
+                                                <span
+                                                    className={`circuit-badge ${
+                                                        (request.circuitStateBefore || "N/A").toLowerCase()
+                                                    }`}
+                                                >
+                                                    {request.circuitStateBefore || "N/A"}
+                                                </span>
 
-                                            <span className="timeline-status">
-                                                HTTP {request.statusCode}
-                                            </span>
-                                        </div>
-                                    ))}
+                                                <span className="transition-arrow">
+                                                    →
+                                                </span>
+
+                                                <span
+                                                    className={`circuit-badge ${
+                                                        (request.circuitStateAfter || "unknown").toLowerCase()
+                                                    }`}
+                                                >
+                                                    {request.circuitStateAfter || "unknown"}
+                                                </span>
+
+                                                <span className="timeline-status">
+                                                    HTTP {request.statusCode}
+                                                </span>
+                                            </div>
+                                        );
+
+                                        return timelineEntries;
+                                    })}
                                 </div>
                             </div>
                         )}

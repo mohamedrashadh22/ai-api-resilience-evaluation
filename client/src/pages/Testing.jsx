@@ -7,6 +7,7 @@ function Testing() {
     refreshCircuitBreaker,
     testResult,
     setTestResult,
+    addToast,
   } = useOutletContext();
 
   const [prompt, setPrompt] = useState('');
@@ -35,6 +36,12 @@ function Testing() {
               body: result.body
           });
 
+          if (result.ok) {
+              addToast('success', 'Request completed', `The model service responded successfully in ${duration} ms.`);
+          } else {
+              addToast('error', 'Request failed', result.body?.error || `The request returned HTTP ${result.status}.`);
+          }
+
       } catch (error) {
           const duration = Math.round(performance.now() - startTime);
 
@@ -46,6 +53,7 @@ function Testing() {
                   error: error.message
               }
           });
+          addToast('error', 'Connection error', error.message || 'Unable to reach the API service.');
 
       } finally {
           setIsSending(false);
@@ -114,7 +122,7 @@ function Testing() {
 
             <button
               type="button"
-              className="send-button"
+              className="button-1"
               onClick={sendTestRequest}
               disabled={isSending || !prompt.trim()}
             >

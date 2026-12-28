@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { getCircuitBreakerStatus } from '../services/api';
 
 import Sidebar from '../components/Sidebar';
 import Topbar from '../components/Topbar';
+import ToastNotifications from '../components/ToastNotifications';
 
 import '../App.css';
 
@@ -18,6 +19,18 @@ function DashboardLayout() {
   const [connectionStatus, setConnectionStatus] = useState('connecting');
   const [lastUpdated, setLastUpdated] = useState(null);
   const [testResult, setTestResult] = useState(null);
+  const [toasts, setToasts] = useState([]);
+  const toastId = useRef(0);
+
+  const addToast = useCallback((type, title, message = '', duration = 4500) => {
+    const id = ++toastId.current;
+    setToasts((current) => [...current.slice(-3), { id, type, title, message, duration }]);
+    return id;
+  }, []);
+
+  const dismissToast = useCallback((id) => {
+    setToasts((current) => current.filter((toast) => toast.id !== id));
+  }, []);
 
   function handleToggleClick() {
     if (isMobile) {
@@ -98,6 +111,7 @@ function DashboardLayout() {
 
   return (
     <div className="dashboard">
+      <ToastNotifications toasts={toasts} onDismiss={dismissToast} />
       <Sidebar
         collapsed={collapsed}
         mobileOpen={mobileOpen}
@@ -122,7 +136,8 @@ function DashboardLayout() {
             lastUpdated,
             refreshCircuitBreaker,
             testResult,
-            setTestResult
+            setTestResult,
+            addToast
           }}
         />
       </main>
