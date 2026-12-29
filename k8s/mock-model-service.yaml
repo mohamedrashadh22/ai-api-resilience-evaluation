@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: mock-model-service
+  namespace: ai-resilience
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: mock-model-service
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 4001
+      targetPort: 4001

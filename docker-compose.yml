@@ -1,0 +1,77 @@
+services:
+  # PostgresSQL database
+  db:
+    image: postgres:18-alpine
+    container_name: ai-api-resilience-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ai_api_resilience_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD?DB_PASSWORD must be set}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ai_api_resilience_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  
+  # Mock AI Service
+  mock-model-service:
+    build:
+      context: .
+      dockerfile: mock-model-service/DockerFile
+    container_name: ai-api-resilience-mock-model
+    restart: unless-stopped
+    expose:
+      - "4001"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4001/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  
+  # Express backend API
+  api:
+    build:
+      context: .
+      dockerfile: api/DockerFile
+    container_name: ai-api-resilience-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      MODEL_SERVICE_URL: http://mock-model-service:4001
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ai_api_resilience_db
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD?DB_PASSWORD must be set}
+    depends_on:
+      db:
+        condition: service_healthy
+      mock-model-service:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    
+  # React frontend served by nginx
+  client:
+    build:
+      context: .
+      dockerfile: client/DockerFile
+    container_name: ai-api-resilience-client
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+    
+volumes:
+  postgres_data:
