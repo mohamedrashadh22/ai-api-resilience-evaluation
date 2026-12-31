@@ -31,7 +31,7 @@ spec:
 
       containers:
         - name: api
-          image: ghcr.io/mohamedrashadh22/ai-api-resilience-api:1.0.2
+          image: ghcr.io/mohamedrashadh22/ai-api-resilience-api:1.0.3
           imagePullPolicy: IfNotPresent
 
           ports:
