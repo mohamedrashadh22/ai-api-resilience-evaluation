@@ -10,4 +10,4 @@ echo "Database initialization completed."
 
 echo "Starting Express API..."
 
-exec npm start
+exec node src/server.js
